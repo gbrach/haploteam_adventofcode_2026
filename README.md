@@ -14,23 +14,14 @@ R, Python, Bash or Rust, ... just have some fun!
 
 ## Rules
 
-- inputs have to be kept private but the code has to be runnable by anyone with the repo... so I'll have a consistent naming scheme for the inputs; keep it...
+- inputs stay private, but your code must run for anyone with the repo!
 - print only the answers: part 1, then part 2, one per line!
 - need a package? add it to `bench/r-packages.txt` or `bench/python-packages.txt`!
 
 ## Inputs
 
-Inputs are private! Test with your own, saved as `inputs/dayNN_input.tsv`. I'll time everyone on my same input!
+Inputs are private! Save yours as a `.tsv` file when coding.
 
 ## Submit
 
 Fork this repo and open a PR... Good practice for everyone :)
-
-## Test
-
-```bash
-Rscript solutions/day01/GB.R  inputs/day01_input.tsv
-python3 solutions/day01/GB.py inputs/day01_input.tsv
-bash solutions/day01/GB.sh inputs/day01_input.tsv
-rustc -O solutions/day01/GB.rs -o sol && ./sol inputs/day01_input.tsv
-```
