@@ -6,12 +6,15 @@
 <title>HaploTeam Advent of Code 2026</title>
 <style>
   :root { color-scheme: light dark; }
-  body { font: 16px/1.5 system-ui, sans-serif; max-width: 46rem; margin: 2rem auto; padding: 0 16px; }
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 62rem; margin: 2rem auto; padding: 0 16px; }
   .scroll { overflow-x: auto; }
   table { border-collapse: collapse; width: 100%; }
   th, td { text-align: left; padding: .3rem .6rem; border-bottom: 1px solid #8884; white-space: nowrap; }
   tr.best td { font-weight: 600; }
   tr.failed td { opacity: .55; }
+  svg { width: 1.35em; height: 1.35em; vertical-align: middle; }
+  td svg:first-child { margin-right: .4em; }
+  td span + svg { margin-left: .4em; }
 </style>
 </head>
 <body>
@@ -37,6 +40,36 @@ const add = (parent, tag, text) => {
 const time = ms => ms == null ? "–" : ms < 1000 ? ms.toFixed(1) + " ms" : (ms / 1000).toFixed(2) + " s";
 const speed = r => r[$("rankby").value] ?? Infinity;
 
+// Small hand-drawn icons, so the page needs no external files.
+const BADGES = { R: ["R", "#276dc3"], Python: ["Py", "#3776ab"], Bash: ["$_", "#2f7d1a"], Rust: ["Rs", "#b7410e"] };
+const shape = (parent, tag, attributes, text) => {
+  const el = parent.appendChild(document.createElementNS("http://www.w3.org/2000/svg", tag));
+  for (const [key, value] of Object.entries(attributes)) el.setAttribute(key, value);
+  if (text !== undefined) el.textContent = text;
+  return el;
+};
+const icon = (parent, title) => {
+  const svg = shape(parent, "svg", { viewBox: "0 0 24 24", role: "img", "aria-label": title });
+  shape(svg, "title", {}, title);
+  return svg;
+};
+function badge(cell, language) {
+  const [label, color] = BADGES[language];
+  const svg = icon(cell, language);
+  shape(svg, "rect", { width: 24, height: 24, rx: 5, fill: color });
+  shape(svg, "text", { x: 12, y: 16.5, "text-anchor": "middle", fill: "#fff",
+                       "font-size": 12, "font-weight": 700, "font-family": "ui-monospace, monospace" }, label);
+  add(cell, "span", language);
+}
+function medal(cell) {
+  const svg = icon(cell, "Fastest of the day");
+  shape(svg, "path", { d: "M5 1h5l4 9H9z", fill: "#c0392b" });
+  shape(svg, "path", { d: "M19 1h-5l-4 9h5z", fill: "#2e6fbd" });
+  shape(svg, "circle", { cx: 12, cy: 16, r: 7, fill: "#f4c430", stroke: "#b8860b", "stroke-width": 1.5 });
+  shape(svg, "text", { x: 12, y: 19.5, "text-anchor": "middle", fill: "#6b4e00",
+                       "font-size": 10, "font-weight": 700, "font-family": "system-ui, sans-serif" }, "1");
+}
+
 function render(results) {
   $("days").replaceChildren();
   const days = [...new Set(results.map(r => r.day))].sort().reverse();
@@ -59,8 +92,16 @@ function render(results) {
       const inLanguage = ranked.filter(o => o.language === r.language).indexOf(r) + 1;
       const tr = add(table, "tr");
       tr.className = !ok ? "failed" : inLanguage === 1 ? "best" : "";
-      [ok ? ranked.indexOf(r) + 1 : "–", ok ? inLanguage : "–", r.person, r.version || "–", r.language,
-       time(r.ms), time(r.net_ms), r.lines, r.chars, r.status].forEach(v => add(tr, "td", v));
+      const cells = [ok ? ranked.indexOf(r) + 1 : "–", ok ? inLanguage : "–", r.person, r.version || "–", "",
+                     time(r.ms), time(r.net_ms), r.lines, r.chars, r.status].map(v => add(tr, "td", v));
+      badge(cells[4], r.language);
+      // Equal best times share the medal.
+      if (ok && Number.isFinite(speed(r)) && speed(r) === speed(ranked[0])) {
+        const timeCell = cells[$("rankby").value === "ms" ? 5 : 6];
+        timeCell.textContent = "";
+        add(timeCell, "span", time(speed(r)));
+        medal(timeCell);
+      }
     }
   }
 }

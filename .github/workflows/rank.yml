@@ -4,6 +4,12 @@ name: Rank solutions
 on:
   push:
     branches: [main]
+    paths: # only these change the results or the page
+      - "solutions/**"
+      - "!solutions/**/.gitkeep"
+      - "bench/**"
+      - "site/**"
+      - ".github/workflows/rank.yml"
   workflow_dispatch:
 
 permissions:
