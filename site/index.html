@@ -27,12 +27,7 @@
 <p>
   <label>Language <select id="language"><option value="">All</option></select></label>
   <label>Person <select id="person"><option value="">All</option></select></label>
-  <label>Rank by <select id="rankby">
-    <option value="ms">Full time</option>
-    <option value="net_ms">Startup removed</option>
-  </select></label>
 </p>
-<p id="startup"></p>
 <div id="days"></div>
 <script>
 const $ = id => document.getElementById(id);
@@ -42,7 +37,7 @@ const add = (parent, tag, text) => {
   return el;
 };
 const time = ms => ms == null ? "–" : ms < 1000 ? ms.toFixed(3) + " ms" : (ms / 1000).toFixed(4) + " s";
-const speed = r => r[$("rankby").value] ?? Infinity;
+const speed = r => r.ms ?? Infinity;
 // Initials not listed here are shown as they are.
 const NAMES = { AD: "Axelle", CBR: "Carmen", GB: "Gauthier", PT: "Pia" };
 const fullName = initials => NAMES[initials.toUpperCase()] ?? initials;
@@ -89,7 +84,7 @@ function render(results) {
     wrapper.className = "scroll";
     const table = add(wrapper, "table");
     const head = add(table, "tr");
-    ["Person", "Version", "Language", "Full time", "Startup removed", "Lines", "Chars", "Status"]
+    ["Person", "Version", "Language", "Full time", "Lines", "Chars", "Status"]
       .forEach(h => add(head, "th", h));
     const ranked = all.filter(r => r.status === "ok");
     for (const r of rows) {
@@ -98,11 +93,11 @@ function render(results) {
       const tr = add(table, "tr");
       tr.className = !ok ? "failed" : inLanguage === 1 ? "best" : "";
       const cells = [fullName(r.person), r.version || "–", "",
-                     time(r.ms), time(r.net_ms), r.lines, r.chars, r.status].map(v => add(tr, "td", v));
+                     time(r.ms), r.lines, r.chars, r.status].map(v => add(tr, "td", v));
       badge(cells[2], r.language);
       // Equal best times share the medal.
       if (ok && Number.isFinite(speed(r)) && speed(r) === speed(ranked[0])) {
-        const timeCell = cells[$("rankby").value === "ms" ? 3 : 4];
+        const timeCell = cells[3];
         timeCell.textContent = "";
         add(timeCell, "span", time(speed(r)));
         medal(timeCell);
@@ -113,10 +108,7 @@ function render(results) {
 
 fetch("results.json", { cache: "no-store" })
   .then(response => { if (!response.ok) throw new Error(response.status); return response.json(); })
-  .then(({ updated, runs, startup_ms, results }) => {
-    const costs = Object.entries(startup_ms).map(([name, ms]) => `${name} ${time(ms)}`).join(", ");
-    if (costs) $("startup").textContent = `Startup removed = full time minus an empty program (${costs}).`;
-    $("rankby").addEventListener("change", () => render(results));
+  .then(({ updated, runs, results }) => {
     $("info").textContent = `Median of ${runs} runs... Bold: fastest in its language! Updated ${new Date(updated).toLocaleString()}.`;
     for (const key of ["language", "person"]) {
       [...new Set(results.map(r => r[key]))].sort().forEach(v => {
