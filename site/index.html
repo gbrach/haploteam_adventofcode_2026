@@ -19,9 +19,43 @@
     img.Rust { filter: invert(1); }
     img.Bash { filter: invert(1) hue-rotate(180deg); } /* keeps the green green */
   }
+
+  /* December decorations, adapted from haploteam.org */
+  .snow, .lights { display: none; pointer-events: none; user-select: none; }
+  .festive .snow, .festive .lights { display: block; }
+  .festive body { margin-top: 4rem; }
+  .snow span { position: fixed; top: -10%; z-index: 10; color: #7db8e8;
+    animation: fall 10s linear infinite, shake 3s ease-in-out infinite; }
+  @keyframes fall { from { top: -10%; } to { top: 100%; } }
+  @keyframes shake { 50% { transform: translateX(80px); } }
+  .lights { position: absolute; top: -14px; left: 0; width: 100%; margin: 0; padding: 0 0 20px;
+    overflow: hidden; white-space: nowrap; }
+  .lights li { display: inline-block; position: relative; width: 14px; height: 32px; margin: 19px;
+    border-radius: 50%; background: rgb(var(--glow));
+    box-shadow: 0 5px 28px 3px rgb(var(--glow)); animation: flash 1.4s infinite; --glow: 234 160 2; }
+  .lights li:nth-child(2n) { --glow: 0 220 220; animation-duration: 1.8s; }
+  .lights li:nth-child(3n) { --glow: 247 0 148; animation-duration: 1.1s; }
+  .lights li:first-child { margin-left: -38px; }
+  .lights li::before { content: ""; position: absolute; top: -5px; left: 1px; width: 12px; height: 11px;
+    border-radius: 3px; background: #222; }
+  .lights li::after { content: ""; position: absolute; top: -16px; left: 11px; width: 50px; height: 21px;
+    border-bottom: 2px solid #222; border-radius: 50%; }
+  .lights li:last-child::after { content: none; }
+  @keyframes flash { 50% { background: rgb(var(--glow) / .3); box-shadow: 0 5px 28px 3px rgb(var(--glow) / .15); } }
+  @media (prefers-color-scheme: dark) {
+    .lights li::before { background: #777; }
+    .lights li::after { border-color: #777; }
+    .snow span { color: #fff; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .festive .snow { display: none; }
+    .lights li { animation: none; }
+  }
 </style>
 </head>
 <body>
+<div class="snow" aria-hidden="true"></div>
+<ul class="lights" aria-hidden="true"></ul>
 <h1>HaploTeam - Advent of Code 2026</h1>
 <p id="info">Loading…</p>
 <p>
@@ -41,6 +75,18 @@ const speed = r => r.ms ?? Infinity;
 // Initials not listed here are shown as they are.
 const NAMES = { AD: "Axelle", CBR: "Carmen", GB: "Gauthier", PT: "Pia" };
 const fullName = initials => NAMES[initials.toUpperCase()] ?? initials;
+
+// Snow and string lights, for the whole of December.
+if (new Date().getMonth() === 11) {
+  document.documentElement.classList.add("festive");
+  for (let i = 0; i < 14; i++) {
+    const flake = add(document.querySelector(".snow"), "span", i % 2 ? "❆" : "❅");
+    flake.style.left = `${(i * 37) % 93}%`; // spread out, not in order
+    flake.style.animationDelay = `${((i * 3.7) % 10).toFixed(1)}s, ${(i % 4) / 2}s`;
+  }
+  const bulbs = Math.ceil(screen.width / 52) + 2; // one every 52px
+  for (let i = 0; i < bulbs; i++) add(document.querySelector(".lights"), "li");
+}
 
 // Language logos come from Devicon, pinned to one version.
 const logo = language => {

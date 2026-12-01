@@ -11,6 +11,10 @@ on:
       - "site/**"
       - ".github/workflows/rank.yml"
   workflow_dispatch:
+    inputs:
+      full:
+        description: Re-time every day
+        type: boolean
 
 permissions:
   contents: read
@@ -50,7 +54,7 @@ jobs:
           persist-credentials: false
           path: inputs
       - name: Time solutions
-        run: python3 bench/run.py --delete-inputs
+        run: python3 bench/run.py --delete-inputs ${{ !inputs.full && '--previous https://gbrach.github.io/haploteam_adventofcode_2026/results.json' || '' }}
       - uses: actions/upload-pages-artifact@v5
         if: steps.site.outputs.found == 'true'
         with:

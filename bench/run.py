@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import argparse
+import hashlib
 import io
 import json
 import os
@@ -11,6 +12,7 @@ import subprocess
 import tempfile
 import time
 import tokenize
+import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -64,6 +66,21 @@ def load_inputs(folder):
         if answer.is_file() and clean(answer.read_text()):
             days[day] = (data.read_bytes(), clean(answer.read_text()))
     return days
+
+
+def fingerprint(day, data, answer):
+    """Changes when anything that can change a day's results does"""
+    files = sorted([*ROOT.glob("bench/*"), *ROOT.glob(f"solutions/{day}/*")])
+    content = [(f.name, f.read_bytes()) for f in files if f.is_file() and not f.is_symlink()]
+    return hashlib.sha256(repr((content, data, answer)).encode()).hexdigest()
+
+
+def load_previous(url):
+    try:
+        with urllib.request.urlopen(url, timeout=30) as response:
+            return json.load(response)
+    except Exception:  # nothing to reuse: time everything
+        return {}
 
 
 def run_once(command, work):
@@ -141,6 +158,7 @@ def main():
     parser.add_argument("--inputs", type=Path, default=ROOT / "inputs")
     parser.add_argument("--delete-inputs", action="store_true",
                         help="remove the inputs folder before running any solution (CI)")
+    parser.add_argument("--previous", help="URL of the last results.json, to reuse unchanged days")
     args = parser.parse_args()
 
     source_page = ROOT / "site" / "index.html"  # optional; read before any solution runs
@@ -148,13 +166,17 @@ def main():
     days = load_inputs(args.inputs)
     if args.delete_inputs:
         shutil.rmtree(args.inputs)
+    keys = {day: fingerprint(day, *files) for day, files in days.items()}
+    previous = load_previous(args.previous) if args.previous else {}
+    reused = {day for day, key in keys.items() if previous.get("fingerprints", {}).get(day) == key}
 
-    results = []
+    results = [r for r in previous.get("results", []) if r["day"] in reused]
+    print("reused:", *sorted(reused), flush=True)
     startup = {}  # language -> milliseconds, measured once
     for solution in sorted(ROOT.glob("solutions/day*/*")):
         day = solution.parent.name
         language = LANGUAGES.get(solution.suffix)
-        if (not language or not re.fullmatch(r"day\d\d", day)
+        if (day in reused or not language or not re.fullmatch(r"day\d\d", day)
                 or not (name := re.fullmatch(r"([A-Za-z]+)[_-]?([A-Za-z0-9_-]*)", solution.stem))
                 or solution.is_symlink() or not solution.is_file()):
             continue
@@ -178,7 +200,7 @@ def main():
         print(f"{day} {solution.name}: {status}{timing}", flush=True)
 
     report = {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-              "runs": RUNS, "startup_ms": startup, "results": results}
+              "runs": RUNS, "startup_ms": startup, "fingerprints": keys, "results": results}
     output = ROOT / "_site"
     shutil.rmtree(output, ignore_errors=True)
     output.mkdir()
