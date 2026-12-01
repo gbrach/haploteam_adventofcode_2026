@@ -43,12 +43,12 @@ for i in range(3):
 
 # multiply most/least common numbers together
 result = 1
-for number in least_common:
+for number in most_common:
     result *= number
 print(result)
 
 # multiply most/least common numbers together
 result = 1
-for number in most_common:
+for number in least_common:
     result *= number
 print(result)
