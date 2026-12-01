@@ -28,7 +28,8 @@ COMMENTS = {
 
 
 def clean(text):
-    return [line.strip() for line in text.splitlines() if line.strip()]
+    # R's print() starts a line with "[1] "
+    return [re.sub(r"^\[1\] +", "", line.strip()) for line in text.splitlines() if line.strip()]
 
 
 def strip_comments(source, language):

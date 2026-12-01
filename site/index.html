@@ -12,9 +12,10 @@
   th, td { text-align: left; padding: .3rem .6rem; border-bottom: 1px solid #8884; white-space: nowrap; }
   tr.best td { font-weight: 600; }
   tr.failed td { opacity: .55; }
-  svg { width: 1.35em; height: 1.35em; vertical-align: middle; }
-  td svg:first-child { margin-right: .4em; }
-  td span + svg { margin-left: .4em; }
+  td img, td svg { width: 1.35em; height: 1.35em; vertical-align: middle; }
+  td img { margin-right: .4em; }
+  td svg { margin-left: .4em; }
+  @media (prefers-color-scheme: dark) { img.Rust { filter: invert(1); } } /* the Rust logo is black */
 </style>
 </head>
 <body>
@@ -40,29 +41,27 @@ const add = (parent, tag, text) => {
 const time = ms => ms == null ? "–" : ms < 1000 ? ms.toFixed(1) + " ms" : (ms / 1000).toFixed(2) + " s";
 const speed = r => r[$("rankby").value] ?? Infinity;
 
-// Small hand-drawn icons, so the page needs no external files.
-const BADGES = { R: ["R", "#276dc3"], Python: ["Py", "#3776ab"], Bash: ["$_", "#2f7d1a"], Rust: ["Rs", "#b7410e"] };
+// Language logos come from Devicon, pinned to one version.
+const logo = language => {
+  const name = language.toLowerCase();
+  return `https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/${name}/${name}-original.svg`;
+};
 const shape = (parent, tag, attributes, text) => {
   const el = parent.appendChild(document.createElementNS("http://www.w3.org/2000/svg", tag));
   for (const [key, value] of Object.entries(attributes)) el.setAttribute(key, value);
   if (text !== undefined) el.textContent = text;
   return el;
 };
-const icon = (parent, title) => {
-  const svg = shape(parent, "svg", { viewBox: "0 0 24 24", role: "img", "aria-label": title });
-  shape(svg, "title", {}, title);
-  return svg;
-};
 function badge(cell, language) {
-  const [label, color] = BADGES[language];
-  const svg = icon(cell, language);
-  shape(svg, "rect", { width: 24, height: 24, rx: 5, fill: color });
-  shape(svg, "text", { x: 12, y: 16.5, "text-anchor": "middle", fill: "#fff",
-                       "font-size": 12, "font-weight": 700, "font-family": "ui-monospace, monospace" }, label);
+  const img = add(cell, "img");
+  img.src = logo(language);
+  img.alt = ""; // the name follows
+  img.className = language;
   add(cell, "span", language);
 }
 function medal(cell) {
-  const svg = icon(cell, "Fastest of the day");
+  const svg = shape(cell, "svg", { viewBox: "0 0 24 24", role: "img", "aria-label": "Fastest of the day" });
+  shape(svg, "title", {}, "Fastest of the day");
   shape(svg, "path", { d: "M5 1h5l4 9H9z", fill: "#c0392b" });
   shape(svg, "path", { d: "M19 1h-5l-4 9h5z", fill: "#2e6fbd" });
   shape(svg, "circle", { cx: 12, cy: 16, r: 7, fill: "#f4c430", stroke: "#b8860b", "stroke-width": 1.5 });

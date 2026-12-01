@@ -26,4 +26,4 @@ Inputs are private! Save yours as a `.tsv` file when coding.
 
 ## Submit
 
-Fork this repo and open a PR... Good practice for everyone :)
+Open `solutions/dayNN/` on GitHub, click **Add file → Upload files**, and choose **Commit directly to the main branch**.
