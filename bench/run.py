@@ -122,7 +122,7 @@ def benchmark(solution, language, data, answer, work):
             return "wrong", None
         if attempt:
             times.append(seconds)
-    return "ok", round(statistics.median(times) * 1000, 1)
+    return "ok", round(statistics.median(times) * 1000, 3)
 
 
 def startup_ms(language):
@@ -169,7 +169,7 @@ def main():
             if language not in startup:
                 startup[language] = startup_ms(language)
             if startup[language] is not None:
-                net = round(max(ms - startup[language], 0), 1)
+                net = round(max(ms - startup[language], 0), 3)
         lines, chars = code_size(source, language)
         results.append({"day": day, "person": name[1], "version": name[2], "language": language,
                         "status": status, "ms": ms, "net_ms": net,

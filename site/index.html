@@ -15,7 +15,10 @@
   td img, td svg { width: 1.35em; height: 1.35em; vertical-align: middle; }
   td img { margin-right: .4em; }
   td svg { margin-left: .4em; }
-  @media (prefers-color-scheme: dark) { img.Rust { filter: invert(1); } } /* the Rust logo is black */
+  @media (prefers-color-scheme: dark) { /* the Rust and Bash logos are dark */
+    img.Rust { filter: invert(1); }
+    img.Bash { filter: invert(1) hue-rotate(180deg); } /* keeps the green green */
+  }
 </style>
 </head>
 <body>
@@ -38,8 +41,11 @@ const add = (parent, tag, text) => {
   if (text !== undefined) el.textContent = text;
   return el;
 };
-const time = ms => ms == null ? "–" : ms < 1000 ? ms.toFixed(1) + " ms" : (ms / 1000).toFixed(2) + " s";
+const time = ms => ms == null ? "–" : ms < 1000 ? ms.toFixed(3) + " ms" : (ms / 1000).toFixed(4) + " s";
 const speed = r => r[$("rankby").value] ?? Infinity;
+// Initials not listed here are shown as they are.
+const NAMES = { AD: "Axelle", CBR: "Carmen", GB: "Gauthier", PT: "Pia" };
+const fullName = initials => NAMES[initials.toUpperCase()] ?? initials;
 
 // Language logos come from Devicon, pinned to one version.
 const logo = language => {
@@ -83,7 +89,7 @@ function render(results) {
     wrapper.className = "scroll";
     const table = add(wrapper, "table");
     const head = add(table, "tr");
-    ["Rank", "In language", "Person", "Version", "Language", "Full time", "Startup removed", "Lines", "Chars", "Status"]
+    ["Person", "Version", "Language", "Full time", "Startup removed", "Lines", "Chars", "Status"]
       .forEach(h => add(head, "th", h));
     const ranked = all.filter(r => r.status === "ok");
     for (const r of rows) {
@@ -91,12 +97,12 @@ function render(results) {
       const inLanguage = ranked.filter(o => o.language === r.language).indexOf(r) + 1;
       const tr = add(table, "tr");
       tr.className = !ok ? "failed" : inLanguage === 1 ? "best" : "";
-      const cells = [ok ? ranked.indexOf(r) + 1 : "–", ok ? inLanguage : "–", r.person, r.version || "–", "",
+      const cells = [fullName(r.person), r.version || "–", "",
                      time(r.ms), time(r.net_ms), r.lines, r.chars, r.status].map(v => add(tr, "td", v));
-      badge(cells[4], r.language);
+      badge(cells[2], r.language);
       // Equal best times share the medal.
       if (ok && Number.isFinite(speed(r)) && speed(r) === speed(ranked[0])) {
-        const timeCell = cells[$("rankby").value === "ms" ? 5 : 6];
+        const timeCell = cells[$("rankby").value === "ms" ? 3 : 4];
         timeCell.textContent = "";
         add(timeCell, "span", time(speed(r)));
         medal(timeCell);
@@ -113,7 +119,9 @@ fetch("results.json", { cache: "no-store" })
     $("rankby").addEventListener("change", () => render(results));
     $("info").textContent = `Median of ${runs} runs... Bold: fastest in its language! Updated ${new Date(updated).toLocaleString()}.`;
     for (const key of ["language", "person"]) {
-      [...new Set(results.map(r => r[key]))].sort().forEach(v => add($(key), "option", v));
+      [...new Set(results.map(r => r[key]))].sort().forEach(v => {
+        add($(key), "option", key === "person" ? fullName(v) : v).value = v;
+      });
       $(key).addEventListener("change", () => render(results));
     }
     render(results);
