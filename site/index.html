@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HaploTeam Advent of Code 2026</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 46rem; margin: 2rem auto; padding: 0 16px; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: .3rem .6rem; border-bottom: 1px solid #8884; white-space: nowrap; }
+  tr.best td { font-weight: 600; }
+  tr.failed td { opacity: .55; }
+</style>
+</head>
+<body>
+<h1>HaploTeam - Advent of Code 2026</h1>
+<p id="info">Loading…</p>
+<p>
+  <label>Language <select id="language"><option value="">All</option></select></label>
+  <label>Person <select id="person"><option value="">All</option></select></label>
+  <label>Rank by <select id="rankby">
+    <option value="ms">Full time</option>
+    <option value="net_ms">Startup removed</option>
+  </select></label>
+</p>
+<p id="startup"></p>
+<div id="days"></div>
+<script>
+const $ = id => document.getElementById(id);
+const add = (parent, tag, text) => {
+  const el = parent.appendChild(document.createElement(tag));
+  if (text !== undefined) el.textContent = text;
+  return el;
+};
+const time = ms => ms == null ? "–" : ms < 1000 ? ms.toFixed(1) + " ms" : (ms / 1000).toFixed(2) + " s";
+const speed = r => r[$("rankby").value] ?? Infinity;
+
+function render(results) {
+  $("days").replaceChildren();
+  const days = [...new Set(results.map(r => r.day))].sort().reverse();
+  for (const day of days) {
+    const all = results.filter(r => r.day === day)
+      .sort((a, b) => speed(a) - speed(b) || a.chars - b.chars);
+    const rows = all.filter(r => (!$("language").value || r.language === $("language").value)
+                              && (!$("person").value || r.person === $("person").value));
+    if (!rows.length) continue;
+    add($("days"), "h2", "Day " + Number(day.slice(3)));
+    const wrapper = add($("days"), "div");
+    wrapper.className = "scroll";
+    const table = add(wrapper, "table");
+    const head = add(table, "tr");
+    ["Rank", "In language", "Person", "Language", "Full time", "Startup removed", "Lines", "Chars", "Status"]
+      .forEach(h => add(head, "th", h));
+    const ranked = all.filter(r => r.status === "ok");
+    for (const r of rows) {
+      const ok = r.status === "ok";
+      const inLanguage = ranked.filter(o => o.language === r.language).indexOf(r) + 1;
+      const tr = add(table, "tr");
+      tr.className = !ok ? "failed" : inLanguage === 1 ? "best" : "";
+      [ok ? ranked.indexOf(r) + 1 : "–", ok ? inLanguage : "–", r.person, r.language,
+       time(r.ms), time(r.net_ms), r.lines, r.chars, r.status].forEach(v => add(tr, "td", v));
+    }
+  }
+}
+
+fetch("results.json", { cache: "no-store" })
+  .then(response => { if (!response.ok) throw new Error(response.status); return response.json(); })
+  .then(({ updated, runs, startup_ms, results }) => {
+    const costs = Object.entries(startup_ms).map(([name, ms]) => `${name} ${time(ms)}`).join(", ");
+    if (costs) $("startup").textContent = `Startup removed = full time minus an empty program (${costs}). Loading packages still counts.`;
+    $("rankby").addEventListener("change", () => render(results));
+    $("info").textContent = `Median of ${runs} runs... Bold: fastest in its language! Updated ${new Date(updated).toLocaleString()}.`;
+    for (const key of ["language", "person"]) {
+      [...new Set(results.map(r => r[key]))].sort().forEach(v => add($(key), "option", v));
+      $(key).addEventListener("change", () => render(results));
+    }
+    render(results);
+  })
+  .catch(() => { $("info").textContent = "No results yet."; });
+</script>
+</body>
+</html>
