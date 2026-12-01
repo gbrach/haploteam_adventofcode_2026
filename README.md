@@ -12,6 +12,8 @@ R, Python, Bash or Rust, ... just have some fun!
 
 `solutions/dayNN/INITIALS.ext`, for example `solutions/day01/GB.R` (`.R`, `.py`, `.sh`, `.rs`)
 
+More than one try? Add a suffix, it still counts as yours: `GB_fast.sh`, `GB2.sh`
+
 ## Rules
 
 - inputs stay private, but your code must run for anyone with the repo!

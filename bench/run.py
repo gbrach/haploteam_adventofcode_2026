@@ -154,7 +154,7 @@ def main():
         day = solution.parent.name
         language = LANGUAGES.get(solution.suffix)
         if (not language or not re.fullmatch(r"day\d\d", day)
-                or not re.fullmatch(r"[A-Za-z0-9_-]+", solution.stem)
+                or not (name := re.fullmatch(r"([A-Za-z]+)[_-]?([A-Za-z0-9_-]*)", solution.stem))
                 or solution.is_symlink() or not solution.is_file()):
             continue
         source = solution.read_text(errors="replace")
@@ -170,7 +170,7 @@ def main():
             if startup[language] is not None:
                 net = round(max(ms - startup[language], 0), 1)
         lines, chars = code_size(source, language)
-        results.append({"day": day, "person": solution.stem, "language": language,
+        results.append({"day": day, "person": name[1], "version": name[2], "language": language,
                         "status": status, "ms": ms, "net_ms": net,
                         "lines": lines, "chars": chars})
         timing = f" {ms} ms ({net} ms without startup)" if ms is not None else ""

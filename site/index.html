@@ -51,7 +51,7 @@ function render(results) {
     wrapper.className = "scroll";
     const table = add(wrapper, "table");
     const head = add(table, "tr");
-    ["Rank", "In language", "Person", "Language", "Full time", "Startup removed", "Lines", "Chars", "Status"]
+    ["Rank", "In language", "Person", "Version", "Language", "Full time", "Startup removed", "Lines", "Chars", "Status"]
       .forEach(h => add(head, "th", h));
     const ranked = all.filter(r => r.status === "ok");
     for (const r of rows) {
@@ -59,7 +59,7 @@ function render(results) {
       const inLanguage = ranked.filter(o => o.language === r.language).indexOf(r) + 1;
       const tr = add(table, "tr");
       tr.className = !ok ? "failed" : inLanguage === 1 ? "best" : "";
-      [ok ? ranked.indexOf(r) + 1 : "–", ok ? inLanguage : "–", r.person, r.language,
+      [ok ? ranked.indexOf(r) + 1 : "–", ok ? inLanguage : "–", r.person, r.version || "–", r.language,
        time(r.ms), time(r.net_ms), r.lines, r.chars, r.status].forEach(v => add(tr, "td", v));
     }
   }
@@ -69,7 +69,7 @@ fetch("results.json", { cache: "no-store" })
   .then(response => { if (!response.ok) throw new Error(response.status); return response.json(); })
   .then(({ updated, runs, startup_ms, results }) => {
     const costs = Object.entries(startup_ms).map(([name, ms]) => `${name} ${time(ms)}`).join(", ");
-    if (costs) $("startup").textContent = `Startup removed = full time minus an empty program (${costs}). Loading packages still counts.`;
+    if (costs) $("startup").textContent = `Startup removed = full time minus an empty program (${costs}).`;
     $("rankby").addEventListener("change", () => render(results));
     $("info").textContent = `Median of ${runs} runs... Bold: fastest in its language! Updated ${new Date(updated).toLocaleString()}.`;
     for (const key of ["language", "person"]) {
