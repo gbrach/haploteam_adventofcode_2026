@@ -15,6 +15,7 @@
   th, td { text-align: left; padding: .3rem .6rem; border-bottom: 1px solid #8884; white-space: nowrap; }
   tr.best td { font-weight: 600; }
   tr.failed td { opacity: .55; }
+  tr.partial td { opacity: .8; font-style: italic; }
   td img, td svg { width: 1.35em; height: 1.35em; vertical-align: middle; }
   td img { margin-right: .4em; }
   td svg { margin-left: .4em; }
@@ -82,6 +83,8 @@ const add = (parent, tag, text) => {
 };
 const time = ms => ms == null ? "–" : ms < 1000 ? ms.toFixed(3) + " ms" : (ms / 1000).toFixed(4) + " s";
 const speed = r => r.ms ?? Infinity;
+// Complete answers first, then partial ones (still timed), then the failures.
+const group = r => r.status === "ok" ? 0 : r.status === "partial" ? 1 : 2;
 // Initials not listed here are shown as they are.
 const NAMES = { AD: "Axelle", CBR: "Carmen", GB: "Gauthier", PT: "Pia" };
 const fullName = initials => NAMES[initials.toUpperCase()] ?? initials;
@@ -164,7 +167,7 @@ function render(results) {
   const days = [...new Set(results.map(r => r.day))].sort().reverse();
   for (const day of days) {
     const all = results.filter(r => r.day === day)
-      .sort((a, b) => speed(a) - speed(b) || a.chars - b.chars);
+      .sort((a, b) => group(a) - group(b) || speed(a) - speed(b) || a.chars - b.chars);
     const rows = all.filter(r => (!$("language").value || r.language === $("language").value)
                               && (!$("person").value || r.person === $("person").value));
     if (!rows.length) continue;
@@ -180,7 +183,7 @@ function render(results) {
       const ok = r.status === "ok";
       const inLanguage = ranked.filter(o => o.language === r.language).indexOf(r) + 1;
       const tr = add(table, "tr");
-      tr.className = !ok ? "failed" : inLanguage === 1 ? "best" : "";
+      tr.className = r.status === "partial" ? "partial" : !ok ? "failed" : inLanguage === 1 ? "best" : "";
       const cells = [fullName(r.person), r.version || "–", "",
                      time(r.ms), r.lines, r.chars, r.status].map(v => add(tr, "td", v));
       badge(cells[2], r.language);

@@ -130,16 +130,21 @@ def benchmark(solution, language, data, answer, work):
         command = [INTERPRETERS[language], str(solution), str(input_file)]
 
     times = []
+    partial = False
     for attempt in range(RUNS + 1):  # the first run is a warm-up
         input_file.write_bytes(data)
         status, seconds, text = run_once(command, work)
         if status != "ok":
             return status, None
-        if clean(text)[:len(answer)] != answer:  # answer may hold part 1 only
-            return "wrong", None
+        lines = clean(text)
+        if lines[:len(answer)] != answer:  # answer may hold part 1 only
+            # Only the first answers, all correct: timed, but ranked apart
+            if not lines or lines != answer[:len(lines)]:
+                return "wrong", None
+            partial = True
         if attempt:
             times.append(seconds)
-    return "ok", round(statistics.median(times) * 1000, 3)
+    return "partial" if partial else "ok", round(statistics.median(times) * 1000, 3)
 
 
 def startup_ms(language):
