@@ -24,6 +24,26 @@
     img.Bash { filter: invert(1) hue-rotate(180deg); } /* keeps the green green */
   }
 
+  /* ASCII advent calendar: a door opens once someone has submitted that day */
+  h1 { font-family: ui-monospace, Menlo, Consolas, monospace; letter-spacing: -.02em; }
+  #cabinet { width: fit-content; max-width: 100%; margin: 1.5rem auto 2.5rem; padding: .8rem 1.2rem 1.2rem;
+    border: 6px double #8b5a2b; border-radius: 8px; background: #8b5a2b14; box-shadow: 0 6px 24px #0003;
+    font-family: ui-monospace, Menlo, Consolas, monospace; text-align: center; overflow-x: auto; }
+  #cabinet pre { margin: 0; line-height: 1.15; }
+  #banner { color: #b8860b; font-size: 15px; margin-bottom: .6rem; }
+  #calendar { display: grid; grid-template-columns: repeat(4, max-content); gap: .5rem .7rem; justify-content: center; }
+  @media (max-width: 36rem) { #calendar { grid-template-columns: repeat(3, max-content); } }
+  .door { font: 14px/1.15 ui-monospace, Menlo, Consolas, monospace; white-space: pre; margin: 0; padding: 0;
+    border: 0; border-radius: 4px; background: none; color: #a0724a; cursor: not-allowed; }
+  .door.open { color: #d4a017; cursor: pointer; background: radial-gradient(#f4c43040, transparent 70%);
+    text-shadow: 0 0 10px #f4c43088; }
+  .door.open:hover, .door.open:focus-visible { background: radial-gradient(#f4c43070, transparent 75%); outline: none; }
+  .door.shake { animation: shake-door .3s; }
+  @keyframes shake-door { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+  @media (prefers-color-scheme: dark) { .door { color: #8f6a48; } .door.open { color: #f4c430; } }
+  @media (prefers-reduced-motion: reduce) { .door.shake { animation: none; } }
+  h2 { scroll-margin-top: 1rem; }
+
   #code { position: fixed; z-index: 20; margin: 0; width: min(40rem, 90vw); max-height: 70vh; overflow: auto;
     font-size: 13px; border: 1px solid #8886; border-radius: 6px; box-shadow: 0 6px 24px #0005;
     pointer-events: none; } /* the rows underneath stay reachable */
@@ -68,6 +88,10 @@
 <ul class="lights" aria-hidden="true"></ul>
 <h1>HaploTeam - Advent of Code 2026</h1>
 <p id="info">Loading…</p>
+<div id="cabinet">
+  <pre id="banner" aria-hidden="true">*  .  A D V E N T   2 0 2 6  .  *</pre>
+  <div id="calendar" aria-label="Advent calendar"></div>
+</div>
 <p>
   <label>Language <select id="language"><option value="">All</option></select></label>
   <label>Person <select id="person"><option value="">All</option></select></label>
@@ -119,14 +143,26 @@ function badge(cell, language) {
   img.className = language;
   add(cell, "span", language);
 }
-function medal(cell) {
-  const svg = shape(cell, "svg", { viewBox: "0 0 24 24", role: "img", "aria-label": "Fastest of the day" });
-  shape(svg, "title", {}, "Fastest of the day");
-  shape(svg, "path", { d: "M5 1h5l4 9H9z", fill: "#c0392b" });
-  shape(svg, "path", { d: "M19 1h-5l-4 9h5z", fill: "#2e6fbd" });
-  shape(svg, "circle", { cx: 12, cy: 16, r: 7, fill: "#f4c430", stroke: "#b8860b", "stroke-width": 1.5 });
-  shape(svg, "text", { x: 12, y: 19.5, "text-anchor": "middle", fill: "#6b4e00",
-                       "font-size": 10, "font-weight": 700, "font-family": "system-ui, sans-serif" }, "1");
+// Gold, silver and bronze for the fastest three; chocolate for everyone else who got an answer in.
+const MEDALS = {
+  gold: { title: "Fastest of the day", disc: "#f4c430", edge: "#b8860b", text: "#6b4e00", ribbon: ["#c0392b", "#2e6fbd"], label: "1" },
+  silver: { title: "Second", disc: "#d6dbe0", edge: "#8a949e", text: "#4a525a", ribbon: ["#c0392b", "#2e6fbd"], label: "2" },
+  bronze: { title: "Third", disc: "#cd8b4a", edge: "#8c5a1e", text: "#4a2c0a", ribbon: ["#c0392b", "#2e6fbd"], label: "3" },
+  chocolate: { title: "Chocolate medal", disc: "#6b3e1f", edge: "#3b200d", text: "#c99a6b", ribbon: ["#b8860b", "#d4a017"], label: "" },
+};
+function medal(cell, kind) {
+  const m = MEDALS[kind];
+  const svg = shape(cell, "svg", { viewBox: "0 0 24 24", role: "img", "aria-label": m.title });
+  shape(svg, "title", {}, m.title);
+  shape(svg, "path", { d: "M5 1h5l4 9H9z", fill: m.ribbon[0] });
+  shape(svg, "path", { d: "M19 1h-5l-4 9h5z", fill: m.ribbon[1] });
+  shape(svg, "circle", { cx: 12, cy: 16, r: 7, fill: m.disc, stroke: m.edge, "stroke-width": 1.5 });
+  if (m.label) {
+    shape(svg, "text", { x: 12, y: 19.5, "text-anchor": "middle", fill: m.text,
+                         "font-size": 10, "font-weight": 700, "font-family": "system-ui, sans-serif" }, m.label);
+  } else { // chocolate bar grooves
+    for (const d of ["M12 10.5v11", "M7.5 16h9"]) shape(svg, "path", { d, stroke: m.edge, "stroke-width": 1, fill: "none" });
+  }
 }
 
 // The code of a row, shown next to the pointer. A click pins it, to scroll or copy.
@@ -161,6 +197,29 @@ addEventListener("scroll", hideCode);
 addEventListener("click", event => { if (!$("code").contains(event.target)) unpin(); });
 addEventListener("keydown", event => { if (event.key === "Escape") unpin(); });
 
+// Twelve ASCII doors, in a scrambled order like a real calendar. One opens as soon as its day has a submission.
+const DOORS = [7, 12, 3, 9, 1, 5, 10, 2, 8, 4, 11, 6];
+const CLOSED = ["░░░░░░░░░", "░░░░░░░░░", "░░ 00 ░░░", "░░░░░░░░░", "░░░░░░ o░"];
+const OPEN = ["╲   .  * ", " ╲ *   . ", " │  00   ", " ╱ .  *  ", "╱   *  . "];
+function calendar(results) {
+  const box = $("calendar");
+  box.replaceChildren();
+  for (const n of DOORS) {
+    const day = "day" + String(n).padStart(2, "0"), label = String(n).padStart(2, "0");
+    const open = results.some(r => r.day === day);
+    const rows = (open ? OPEN : CLOSED).map(row => row.replace("00", label));
+    const door = add(box, "button", ["╔═════════╗", ...rows.map(r => "║" + r + "║"), "╚═════════╝"].join("\n"));
+    door.className = "door" + (open ? " open" : "");
+    door.setAttribute("aria-label", `Day ${n}: ${open ? "open" : "closed"}`);
+    door.addEventListener("click", () => {
+      if (open) return document.getElementById(day)?.scrollIntoView({ behavior: "smooth" });
+      door.classList.remove("shake");
+      void door.offsetWidth; // restart the animation
+      door.classList.add("shake");
+    });
+  }
+}
+
 function render(results) {
   unpin();
   $("days").replaceChildren();
@@ -171,7 +230,7 @@ function render(results) {
     const rows = all.filter(r => (!$("language").value || r.language === $("language").value)
                               && (!$("person").value || r.person === $("person").value));
     if (!rows.length) continue;
-    add($("days"), "h2", "Day " + Number(day.slice(3)));
+    add($("days"), "h2", "Day " + Number(day.slice(3))).id = day;
     const wrapper = add($("days"), "div");
     wrapper.className = "scroll";
     const table = add(wrapper, "table");
@@ -193,12 +252,15 @@ function render(results) {
         tr.addEventListener("mouseenter", event => showCode(event, r));
         tr.addEventListener("mouseleave", hideCode);
       }
-      // Equal best times share the medal.
-      if (ok && Number.isFinite(speed(r)) && speed(r) === speed(ranked[0])) {
+      // Equal times share a medal; rank = 1 + the number of faster solutions.
+      const place = ok ? 1 + ranked.filter(o => speed(o) < speed(r)).length : null;
+      const kind = place === 1 ? "gold" : place === 2 ? "silver" : place === 3 ? "bronze"
+                 : ok || r.status === "partial" ? "chocolate" : null;
+      if (kind && Number.isFinite(speed(r))) {
         const timeCell = cells[3];
         timeCell.textContent = "";
         add(timeCell, "span", time(speed(r)));
-        medal(timeCell);
+        medal(timeCell, kind);
       }
     }
   }
@@ -207,13 +269,14 @@ function render(results) {
 fetch("results.json", { cache: "no-store" })
   .then(response => { if (!response.ok) throw new Error(response.status); return response.json(); })
   .then(({ updated, runs, results }) => {
-    $("info").textContent = `Median of ${runs} runs... Bold: fastest in its language! Hover a row for its code, click to keep it open. Updated ${new Date(updated).toLocaleString()}.`;
+    $("info").textContent = `Median of ${runs} runs... Bold: fastest in its language! Updated ${new Date(updated).toLocaleString()}.`;
     for (const key of ["language", "person"]) {
       [...new Set(results.map(r => r[key]))].sort().forEach(v => {
         add($(key), "option", key === "person" ? fullName(v) : v).value = v;
       });
       $(key).addEventListener("change", () => render(results));
     }
+    calendar(results);
     render(results);
   })
   .catch(() => { $("info").textContent = "No results yet."; });
