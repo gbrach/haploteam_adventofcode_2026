@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HaploTeam Advent of Code 2026</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
 <style>
   :root { color-scheme: light dark; }
   body { font: 16px/1.5 system-ui, sans-serif; max-width: 62rem; margin: 2rem auto; padding: 0 16px; }
@@ -19,6 +22,12 @@
     img.Rust { filter: invert(1); }
     img.Bash { filter: invert(1) hue-rotate(180deg); } /* keeps the green green */
   }
+
+  #code { position: fixed; z-index: 20; margin: 0; width: min(40rem, 90vw); max-height: 70vh; overflow: auto;
+    font-size: 13px; border: 1px solid #8886; border-radius: 6px; box-shadow: 0 6px 24px #0005;
+    pointer-events: none; } /* the rows underneath stay reachable */
+  #code.pinned { pointer-events: auto; }
+  tr.has-code { cursor: pointer; }
 
   /* December decorations, adapted from haploteam.org */
   .snow, .lights { display: none; pointer-events: none; user-select: none; }
@@ -63,6 +72,7 @@
   <label>Person <select id="person"><option value="">All</option></select></label>
 </p>
 <div id="days"></div>
+<pre id="code" hidden></pre>
 <script>
 const $ = id => document.getElementById(id);
 const add = (parent, tag, text) => {
@@ -116,7 +126,40 @@ function medal(cell) {
                        "font-size": 10, "font-weight": 700, "font-family": "system-ui, sans-serif" }, "1");
 }
 
+// The code of a row, shown next to the pointer. A click pins it, to scroll or copy.
+let pinned = false;
+const hideCode = () => { if (!pinned) $("code").hidden = true; };
+function unpin() {
+  pinned = false;
+  $("code").classList.remove("pinned");
+  hideCode();
+}
+function pinCode(event, r) {
+  event.stopPropagation(); // or the click would close it again
+  unpin();
+  showCode(event, r);
+  pinned = true;
+  $("code").classList.add("pinned");
+}
+function showCode(event, r) {
+  if (pinned) return;
+  const box = $("code");
+  box.replaceChildren();
+  const code = add(box, "code", r.source);
+  code.className = "language-" + r.language.toLowerCase();
+  window.hljs?.highlightElement(code); // plain text if the library did not load
+  box.hidden = false;
+  const right = event.clientX + 24, width = box.offsetWidth;
+  const left = right + width < innerWidth ? right : event.clientX - 24 - width;
+  box.style.left = Math.max(left, 0) + "px";
+  box.style.top = Math.max(Math.min(event.clientY - 24, innerHeight - box.offsetHeight - 8), 8) + "px";
+}
+addEventListener("scroll", hideCode);
+addEventListener("click", event => { if (!$("code").contains(event.target)) unpin(); });
+addEventListener("keydown", event => { if (event.key === "Escape") unpin(); });
+
 function render(results) {
+  unpin();
   $("days").replaceChildren();
   const days = [...new Set(results.map(r => r.day))].sort().reverse();
   for (const day of days) {
@@ -141,6 +184,12 @@ function render(results) {
       const cells = [fullName(r.person), r.version || "–", "",
                      time(r.ms), r.lines, r.chars, r.status].map(v => add(tr, "td", v));
       badge(cells[2], r.language);
+      if (r.source) {
+        tr.classList.add("has-code");
+        tr.addEventListener("click", event => pinCode(event, r));
+        tr.addEventListener("mouseenter", event => showCode(event, r));
+        tr.addEventListener("mouseleave", hideCode);
+      }
       // Equal best times share the medal.
       if (ok && Number.isFinite(speed(r)) && speed(r) === speed(ranked[0])) {
         const timeCell = cells[3];
@@ -155,7 +204,7 @@ function render(results) {
 fetch("results.json", { cache: "no-store" })
   .then(response => { if (!response.ok) throw new Error(response.status); return response.json(); })
   .then(({ updated, runs, results }) => {
-    $("info").textContent = `Median of ${runs} runs... Bold: fastest in its language! Updated ${new Date(updated).toLocaleString()}.`;
+    $("info").textContent = `Median of ${runs} runs... Bold: fastest in its language! Hover a row for its code, click to keep it open. Updated ${new Date(updated).toLocaleString()}.`;
     for (const key of ["language", "person"]) {
       [...new Set(results.map(r => r[key]))].sort().forEach(v => {
         add($(key), "option", key === "person" ? fullName(v) : v).value = v;

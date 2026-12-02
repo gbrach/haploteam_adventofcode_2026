@@ -195,7 +195,7 @@ def main():
         lines, chars = code_size(source, language)
         results.append({"day": day, "person": name[1], "version": name[2], "language": language,
                         "status": status, "ms": ms, "net_ms": net,
-                        "lines": lines, "chars": chars})
+                        "lines": lines, "chars": chars, "source": source})
         timing = f" {ms} ms ({net} ms without startup)" if ms is not None else ""
         print(f"{day} {solution.name}: {status}{timing}", flush=True)
 
