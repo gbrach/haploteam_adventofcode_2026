@@ -23,7 +23,7 @@ for instruction in program: # instruction = loop letters in the program
     total_steps += steps # sum the steps to get distance
     all_steps.append(steps) # to check the first step
 #print(all_steps[:10]) # print to check the first 10 steps
-print(f"d total distance: {total_steps}") # result
+print(total_steps) # result
 
 # part 2
 # rearrange program to get the highest distance
@@ -52,6 +52,6 @@ while program:
     # Remove only one occurrence of that letter
     program.remove(best_instruction)
 #print("New program:", ''.join(new_program))
-print("Distance rearranged program:", total_steps) # results 2
+print(total_steps) # results 2
 
 
