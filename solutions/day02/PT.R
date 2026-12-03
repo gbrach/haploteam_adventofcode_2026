@@ -1,3 +1,5 @@
+library(tidyverse)
+
 input_d2 <- read_file(commandArgs(trailingOnly = TRUE)[1], header = F)
 input_sep <- strsplit(input_d2, "")[[1]]
 input_sep <- input_sep[1:906]
